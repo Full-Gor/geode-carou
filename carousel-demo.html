@@ -60,34 +60,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script>
-        // OrbitControls intégré pour éviter les problèmes de CDN
-        THREE.OrbitControls = function ( camera, domElement ) {
-            this.camera = camera;
-            this.domElement = domElement;
-            this.enabled = true;
-            this.enableDamping = true;
-            this.dampingFactor = 0.05;
-            this.enableZoom = true;
-            this.zoomSpeed = 1.0;
-            this.enableRotate = true;
-            this.rotateSpeed = 1.0;
-            this.enablePan = true;
-            this.panSpeed = 1.0;
-            this.autoRotate = false;
-            this.autoRotateSpeed = 2.0;
-            this.minDistance = 0;
-            this.maxDistance = Infinity;
-            this.target = new THREE.Vector3();
-            this.update = function() {
-                if (this.autoRotate) {
-                    this.camera.position.x = Math.cos(Date.now() * 0.001 * this.autoRotateSpeed) * 25;
-                    this.camera.position.z = Math.sin(Date.now() * 0.001 * this.autoRotateSpeed) * 25;
-                    this.camera.lookAt(this.target);
-                }
-            };
-        };
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     
     <script>
         // Variables globales
@@ -96,12 +69,29 @@
         let autoRotate = false;
         let rotationSpeed = 0.01;
 
-        // Couleurs inspirées de l'image
-        const colors = [
-            '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', 
-            '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F',
-            '#BB8FCE', '#85C1E9', '#F8C471', '#82E0AA',
-            '#F1948A', '#85C1E9', '#F9E79F', '#D7BDE2'
+        // Palette de couleurs sophistiquée pour les anneaux (une couleur par anneau)
+        const ringColors = [
+            0xFF6B6B, // Anneau 1 - Rouge corail
+            0x4ECDC4, // Anneau 2 - Turquoise
+            0x45B7D1, // Anneau 3 - Bleu ciel
+            0xF7DC6F, // Anneau 4 - Jaune doux
+            0xBB8FCE, // Anneau 5 - Violet doux
+            0x85C88A, // Anneau 6 - Vert menthe
+            0xF8B739, // Anneau 7 - Orange doré
+            0xE8B4B8, // Anneau 8 - Rose pâle
+            0x5DADE2, // Anneau 9 - Bleu azur
+            0xF5B7B1, // Anneau 10 - Rose saumon
+            0xA9CCE3, // Anneau 11 - Bleu lavande
+            0xF9E79F, // Anneau 12 - Jaune pastel
+            0xD5A6BD, // Anneau 13 - Rose mauve
+            0xA9DFBF, // Anneau 14 - Vert d'eau
+            0xFAD7A0, // Anneau 15 - Pêche
+            0xAED6F1, // Anneau 16 - Bleu pervenche
+            0xF5CBA7, // Anneau 17 - Abricot
+            0xD2B4DE, // Anneau 18 - Lilas
+            0xA3E4D7, // Anneau 19 - Turquoise pâle
+            0xF8C471, // Anneau 20 - Orange pâle
+            0xE6B0AA  // Anneau 21 - Rose antique
         ];
 
         // Initialisation
@@ -119,21 +109,41 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
             document.getElementById('container').appendChild(renderer.domElement);
 
-            // Contrôles de caméra simplifiés
+            // Contrôles de caméra
             controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.enableZoom = true;
+            controls.enableRotate = true;
+            controls.enablePan = true;
             controls.minDistance = 15;
             controls.maxDistance = 50;
 
             // Éclairage
-            const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
+            // Ajouter de la lumière améliorée pour les effets de transparence
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
             scene.add(ambientLight);
-
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
-            directionalLight.position.set(10, 10, 5);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 5);
+            directionalLight.castShadow = true;
             scene.add(directionalLight);
+            
+            // Ajouter une deuxième lumière pour plus de brillance
+            const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.4);
+            directionalLight2.position.set(-5, -10, -5);
+            scene.add(directionalLight2);
+            
+            // Ajouter une lumière ponctuelle pour des reflets
+            const pointLight = new THREE.PointLight(0xffffff, 0.5, 100);
+            pointLight.position.set(0, 15, 0);
+            scene.add(pointLight);
 
             // Créer les carrousels concentriques
             createConcentricCarousels();
+
+            // Initialiser les contrôles
+            controls.update();
 
             // Gestionnaires d'événements
             setupEventListeners();
@@ -158,22 +168,26 @@
                 { radius: 8, cardCount: 18, cardSize: 0.6, height: Math.sqrt(sphereRadius * sphereRadius - 8 * 8) }, // Anneau 5
                 { radius: 9, cardCount: 20, cardSize: 0.5, height: Math.sqrt(sphereRadius * sphereRadius - 9 * 9) }, // Anneau 6
                 { radius: 10, cardCount: 22, cardSize: 0.5, height: Math.sqrt(sphereRadius * sphereRadius - 10 * 10) }, // Anneau 7
-                { radius: 11, cardCount: 24, cardSize: 0.4, height: Math.sqrt(sphereRadius * sphereRadius - 11 * 11) }, // Anneau 8
+                { radius: 11, cardCount: 72, cardSize: 0.4, height: Math.sqrt(sphereRadius * sphereRadius - 11 * 11) }, // Anneau 8 (3x plus de cartes)
+                { radius: 9.5, cardCount: 68, cardSize: 0.3, height: Math.sqrt(sphereRadius * sphereRadius - 11 * 11) }, // Anneau 9 (au-dessus équatorial)
                 
-                // Équateur (hauteur 0)
-                { radius: sphereRadius, cardCount: 26, cardSize: 0.4, height: 0 }, // Anneau 9 (équateur)
+                // Équateur (hauteur 0) - cartes plus larges qui se touchent
+                { radius: sphereRadius + 8, cardCount: 52, cardSize: 0.6, height: 0 }, // Anneau 10 (équateur très large)
+                { radius: sphereRadius, cardCount: 26, cardSize: 0.8, height: 0 }, // Anneau 11 (équateur)
+                { radius: sphereRadius - 2, cardCount: 22, cardSize: 0.8, height: 0 }, // Anneau 12 (équateur intérieur)
+                { radius: sphereRadius - 4, cardCount: 18, cardSize: 0.8, height: 0 }, // Anneau 13 (équateur intérieur 2)
                 
                 // Anneaux intermédiaires sud (calculs sphériques, hauteurs négatives)
-                { radius: 11, cardCount: 24, cardSize: 0.4, height: -Math.sqrt(sphereRadius * sphereRadius - 11 * 11) }, // Anneau 10
-                { radius: 10, cardCount: 22, cardSize: 0.5, height: -Math.sqrt(sphereRadius * sphereRadius - 10 * 10) }, // Anneau 11
-                { radius: 9, cardCount: 20, cardSize: 0.5, height: -Math.sqrt(sphereRadius * sphereRadius - 9 * 9) }, // Anneau 12
-                { radius: 8, cardCount: 18, cardSize: 0.6, height: -Math.sqrt(sphereRadius * sphereRadius - 8 * 8) }, // Anneau 13
-                { radius: 7, cardCount: 16, cardSize: 0.6, height: -Math.sqrt(sphereRadius * sphereRadius - 7 * 7) }, // Anneau 14
-                { radius: 6, cardCount: 14, cardSize: 0.7, height: -Math.sqrt(sphereRadius * sphereRadius - 6 * 6) }, // Anneau 15
-                { radius: 5, cardCount: 12, cardSize: 0.8, height: -Math.sqrt(sphereRadius * sphereRadius - 5 * 5) }, // Anneau 16
+                { radius: 11, cardCount: 72, cardSize: 0.4, height: -Math.sqrt(sphereRadius * sphereRadius - 11 * 11) }, // Anneau 14 (3x plus de cartes)
+                { radius: 10, cardCount: 22, cardSize: 0.5, height: -Math.sqrt(sphereRadius * sphereRadius - 10 * 10) }, // Anneau 15
+                { radius: 9, cardCount: 20, cardSize: 0.5, height: -Math.sqrt(sphereRadius * sphereRadius - 9 * 9) }, // Anneau 16
+                { radius: 8, cardCount: 18, cardSize: 0.6, height: -Math.sqrt(sphereRadius * sphereRadius - 8 * 8) }, // Anneau 17
+                { radius: 7, cardCount: 16, cardSize: 0.6, height: -Math.sqrt(sphereRadius * sphereRadius - 7 * 7) }, // Anneau 18
+                { radius: 6, cardCount: 14, cardSize: 0.7, height: -Math.sqrt(sphereRadius * sphereRadius - 6 * 6) }, // Anneau 19
+                { radius: 5, cardCount: 12, cardSize: 0.8, height: -Math.sqrt(sphereRadius * sphereRadius - 5 * 5) }, // Anneau 20
                 
                 // Pôle sud
-                { radius: 3, cardCount: 8, cardSize: 1.0, height: -sphereRadius } // Anneau 17 (pôle sud)
+                { radius: 3, cardCount: 8, cardSize: 1.0, height: -sphereRadius } // Anneau 21 (pôle sud)
             ];
 
             rings.forEach((ring, ringIndex) => {
@@ -184,12 +198,26 @@
                 
                 // Créer les cartes pour cet anneau
                 for (let i = 0; i < ring.cardCount; i++) {
+                    // Pour les anneaux équatoriaux (index 8, 9 et 10), créer des espaces à chaque 90 degrés
+                    if (ringIndex === 8 || ringIndex === 9 || ringIndex === 10) {
+                        const cardsPerQuarter = Math.floor(ring.cardCount / 4);
+                        
+                        // Créer un espace vide au début de chaque quart
+                        if (i === 0 || i === cardsPerQuarter || i === cardsPerQuarter * 2 || i === cardsPerQuarter * 3) {
+                            continue; // Skip ces positions pour créer les 4 espaces
+                        }
+                    }
+                    
                     const angle = (i / ring.cardCount) * Math.PI * 2;
                     const x = Math.cos(angle) * ring.radius;
                     const z = Math.sin(angle) * ring.radius;
 
                     const cardNumber = ringIndex + 1; // Même numéro pour tout l'anneau (1, 2, 3, etc.)
-                    const card = createCard(ring.cardSize, colors[i % colors.length], cardNumber);
+                    // Pour les anneaux équatoriaux (9, 10, 11, 12, 13), créer des cartes plus larges
+                    const cardSize = (ringIndex === 8 || ringIndex === 9 || ringIndex === 10 || ringIndex === 11 || ringIndex === 12) ? ring.cardSize * 2 : ring.cardSize;
+                    // Utiliser la couleur de l'anneau (même couleur pour toutes les cartes d'un anneau)
+                    const ringColor = ringColors[ringIndex % ringColors.length];
+                    const card = createCard(cardSize, ringColor, cardNumber);
                     card.position.set(x, 0, z);
                     
                     // Orienter la carte vers l'extérieur du cercle
@@ -207,47 +235,54 @@
         }
 
         function createCard(size, color, number) {
-            const geometry = new THREE.BoxGeometry(size, size * 1.5, size * 0.2);
-            const material = new THREE.MeshLambertMaterial({ 
-                color: color
+            // Pour les cartes plus grandes (anneau équateur), créer des rectangles plus larges
+            const isWideCard = size >= 1.6; // Détecter si c'est une carte large (anneau 9)
+            const isThinWideCard = size >= 1.2 && size < 1.6; // Détecter si c'est l'anneau 10 (très large mais fin)
+            const geometry = isWideCard 
+                ? new THREE.BoxGeometry(size * 2, size * 0.6, size * 0.3) // Rectangle large avec hauteur encore plus réduite
+                : isThinWideCard
+                ? new THREE.BoxGeometry(size * 4, size * 0.3, size * 0.02) // Rectangle très large mais très fin (anneau 10) - cartes qui se touchent
+                : new THREE.BoxGeometry(size, size * 1.5, size * 0.2); // Rectangle normal
+            
+            // Créer un matériau avancé avec transparence et effets
+            const material = new THREE.MeshPhysicalMaterial({ 
+                color: color,
+                transparent: true,
+                opacity: 0.75,
+                metalness: 0.2,
+                roughness: 0.3,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.1,
+                reflectivity: 0.5,
+                emissive: color,
+                emissiveIntensity: 0.05,
+                side: THREE.DoubleSide
             });
             
             const card = new THREE.Mesh(geometry, material);
             
-            // Créer le texte du numéro
-            const canvas = document.createElement('canvas');
-            const context = canvas.getContext('2d');
-            canvas.width = 128;
-            canvas.height = 128;
-            
-            // Fond blanc avec bordure
-            context.fillStyle = 'white';
-            context.fillRect(0, 0, 128, 128);
-            context.strokeStyle = 'black';
-            context.lineWidth = 2;
-            context.strokeRect(0, 0, 128, 128);
-            
-            // Numéro en noir
-            context.fillStyle = 'black';
-            context.font = 'bold 48px Arial';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.fillText(number.toString(), 64, 64);
-            
-            // Créer la texture du texte
-            const texture = new THREE.CanvasTexture(canvas);
-            const textMaterial = new THREE.MeshBasicMaterial({ 
-                map: texture,
-                transparent: true
+            // Ajouter un effet de bordure lumineux
+            const edgeGeometry = new THREE.EdgesGeometry(geometry);
+            const edgeMaterial = new THREE.LineBasicMaterial({ 
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.3,
+                linewidth: 1
             });
+            const edges = new THREE.LineSegments(edgeGeometry, edgeMaterial);
+            card.add(edges);
             
-            // Créer un plan pour le texte
-            const textGeometry = new THREE.PlaneGeometry(size * 0.8, size * 0.6);
-            const textMesh = new THREE.Mesh(textGeometry, textMaterial);
-            textMesh.position.z = size * 0.11; // Positionner devant la carte
-            
-            // Ajouter le texte à la carte
-            card.add(textMesh);
+            // Ajouter un effet de halo subtil
+            const glowGeometry = geometry.clone();
+            const glowMaterial = new THREE.MeshBasicMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.15,
+                side: THREE.BackSide
+            });
+            const glowMesh = new THREE.Mesh(glowGeometry, glowMaterial);
+            glowMesh.scale.multiplyScalar(1.05);
+            card.add(glowMesh);
             
             return card;
         }
@@ -304,8 +339,23 @@
             // Rotation des groupes de carrousels (pas des cartes individuelles)
             carouselGroups.forEach((group, groupIndex) => {
                 if (group) {
-                    // Faire tourner le groupe entier autour de l'axe Y - rotation plus lente
-                    group.rotation.y += 0.001 + groupIndex * 0.0005;
+                    const baseSpeed = 0.00002; // Vitesse très très lente pour tous
+                    
+                    // Pour les anneaux équatoriaux (10, 11, 12, 13), rotations alternées
+                    if (groupIndex === 8) { // Anneau 9 (au-dessus équatorial) - sens opposé
+                        group.rotation.y -= baseSpeed + groupIndex * 0.00001; // Sens opposé
+                    } else if (groupIndex === 9) { // Anneau 10 (équateur très large)
+                        group.rotation.y += baseSpeed + groupIndex * 0.00001; // Sens normal
+                    } else if (groupIndex === 10) { // Anneau 11 (équateur)
+                        group.rotation.y -= baseSpeed + groupIndex * 0.00001; // Sens opposé
+                    } else if (groupIndex === 11) { // Anneau 12 (équateur intérieur)
+                        group.rotation.y += baseSpeed + groupIndex * 0.00001; // Sens normal
+                    } else if (groupIndex === 12) { // Anneau 13 (équateur intérieur 2)
+                        group.rotation.y -= baseSpeed + groupIndex * 0.00001; // Sens opposé
+                    } else {
+                        // TOUS les autres anneaux - rotation très très lente
+                        group.rotation.y += baseSpeed + groupIndex * 0.00001;
+                    }
                 }
             });
 
